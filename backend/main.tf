@@ -35,7 +35,7 @@ variable "github_token" {
 # DynamoDB
 # ---------------------------------------------------------------------------
 resource "aws_dynamodb_table" "tareas" {
-  name         = "tareas-hola-fullstack"
+  name         = "tareas-practicau3"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "id"
 
@@ -49,7 +49,7 @@ resource "aws_dynamodb_table" "tareas" {
 # Lambda
 # ---------------------------------------------------------------------------
 resource "aws_iam_role" "lambda_tasks" {
-  name = "lambda-tasks-api-role"
+  name = "lambda-tasks-practicau3-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -101,7 +101,7 @@ data "archive_file" "lambda_tasks" {
 
 resource "aws_lambda_function" "tasks_api" {
   filename         = data.archive_file.lambda_tasks.output_path
-  function_name    = "tasks-api-hola-fullstack"
+  function_name    = "tasks-api-practicau3"
   role             = aws_iam_role.lambda_tasks.arn
   handler          = "index.handler"
   source_code_hash = data.archive_file.lambda_tasks.output_base64sha256
@@ -116,7 +116,7 @@ resource "aws_lambda_function" "tasks_api" {
 # API Gateway HTTP API
 # ---------------------------------------------------------------------------
 resource "aws_apigatewayv2_api" "tasks" {
-  name          = "tasks-api-hola-fullstack"
+  name          = "tasks-api-practicau3"
   protocol_type = "HTTP"
   cors_configuration {
     allow_origins = ["*"]
@@ -236,6 +236,37 @@ resource "aws_amplify_app" "frontend" {
     REACT_APP_API_URL             = aws_apigatewayv2_stage.default.invoke_url
     REACT_APP_USER_POOL_ID        = aws_cognito_user_pool.pool.id
     REACT_APP_USER_POOL_CLIENT_ID = aws_cognito_user_pool_client.client.id
+    VITE_API_URL                  = aws_apigatewayv2_stage.default.invoke_url
+    VITE_USER_POOL_ID             = aws_cognito_user_pool.pool.id
+    VITE_USER_POOL_CLIENT_ID      = aws_cognito_user_pool_client.client.id
+    AMPLIFY_MONOREPO_APP_ROOT     = "frontend"
+  }
+
+  build_spec = <<-EOT
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm install
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+EOT
+
+  custom_rule {
+    source = "</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|ttf|map|json)$)([^.]+$)/>"
+    target = "/index.html"
+    status = "200"
   }
 }
 
