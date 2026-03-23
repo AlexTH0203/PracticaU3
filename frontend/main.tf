@@ -44,7 +44,7 @@ variable "github_token" {
 variable "repository" {
   description = "URL del repositorio Git del frontend"
   type        = string
-  default     = "https://github.com/Eido129/PracticaU3.git"
+  default     = "https://github.com/AlexTH0203/PracticaU3.git"
 }
 
 variable "branch_name" {

@@ -25,6 +25,12 @@ provider "aws" {
   region = "us-east-1"
 }
 
+variable "github_token" {
+  description = "Token de acceso personal de GitHub"
+  type        = string
+  sensitive   = true
+}
+
 # ---------------------------------------------------------------------------
 # DynamoDB
 # ---------------------------------------------------------------------------
@@ -215,4 +221,26 @@ output "cognito_user_pool_id" {
 
 output "cognito_client_id" {
   value = aws_cognito_user_pool_client.client.id
+}
+
+# ---------------------------------------------------------------------------
+# AWS Amplify (Frontend)
+# ---------------------------------------------------------------------------
+resource "aws_amplify_app" "frontend" {
+  name         = "PracticaU3-Frontend"
+  repository   = "https://github.com/AlexTH0203/PracticaU3.git" # IMPORTANTE: Cambia esto por tu URL de GitHub
+  access_token = var.github_token
+
+  # Inyecta las variables del backend al entorno del frontend en Amplify
+  environment_variables = {
+    REACT_APP_API_URL             = aws_apigatewayv2_stage.default.invoke_url
+    REACT_APP_USER_POOL_ID        = aws_cognito_user_pool.pool.id
+    REACT_APP_USER_POOL_CLIENT_ID = aws_cognito_user_pool_client.client.id
+  }
+}
+
+resource "aws_amplify_branch" "main" {
+  app_id            = aws_amplify_app.frontend.id
+  branch_name       = "main"
+  enable_auto_build = true
 }
